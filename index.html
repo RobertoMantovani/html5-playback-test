@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova di riproduzione HTML5</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080808;color:#f1e2c7;font:16px system-ui}
+main{width:100%;height:100%;display:grid;place-items:center;position:relative}
+video{display:block;width:100%;height:100%;object-fit:contain;background:#080808}
+#start{position:absolute;inset:auto;z-index:2}
+button{color:inherit;background:#211913;border:1px solid #e5c895;border-radius:4px;padding:.55em .85em;font:inherit;cursor:pointer}
+nav{position:absolute;right:.6rem;bottom:.6rem;display:flex;gap:.5rem;opacity:0}
+nav:focus-within,main[data-controls="true"] nav{opacity:1}
+#notice{position:absolute;bottom:.4rem;left:.6rem;margin:0;font-size:.8rem}
+[hidden]{display:none!important}
+</style>
+<main id="stage" aria-label="Lettore video di prova">
+<video id="film" width="1920" height="1080" loop playsinline preload="auto" aria-label="Sequenza audiovisiva neutra"><source src="demo.mp4" type="video/mp4"></video>
+<button id="start" type="button">Riproduci con audio</button>
+<nav id="tools" aria-label="Comandi video" hidden><button id="pause" type="button">Pausa</button><button id="full" type="button">Schermo intero</button></nav>
+<p id="notice" role="status"></p>
+</main>
+<script>
+const film=document.querySelector('#film'),stage=document.querySelector('#stage'),
+start=document.querySelector('#start'),pause=document.querySelector('#pause'),
+full=document.querySelector('#full'),tools=document.querySelector('#tools'),notice=document.querySelector('#notice');
+start.onclick=async()=>{try{film.muted=false;await film.play();start.hidden=true;tools.hidden=false;notice.textContent='';}catch{notice.textContent='Riproduzione non disponibile. Riprova.';}};
+pause.onclick=async()=>{try{if(film.paused)await film.play();else film.pause();}catch{notice.textContent='Riproduzione non disponibile.';}};
+film.addEventListener('play',()=>pause.textContent='Pausa');
+film.addEventListener('pause',()=>pause.textContent='Riprendi');
+full.onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();return;}if(document.fullscreenEnabled&&stage.requestFullscreen)await stage.requestFullscreen();else if(film.webkitEnterFullscreen)film.webkitEnterFullscreen();else throw Error();notice.textContent='';}catch{notice.textContent='Schermo intero non disponibile in questo riquadro. Apri la pagina diretta.';}};
+let timer;const show=()=>{stage.dataset.controls='true';clearTimeout(timer);timer=setTimeout(()=>delete stage.dataset.controls,2200);};stage.addEventListener('pointerdown',show);stage.addEventListener('pointermove',show);
+</script>
+</html>
