@@ -3,9 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <title>Natale 2026</title>
-<style>
+<link rel="icon" href="data:,">
+<style>html{background:#080808}</style>
+</head>
+<body>
+<template id="natale-live">
+<main id="stage" aria-label="Cartolina">
+  <video id="film" playsinline loop preload="none" disablepictureinpicture disableremoteplayback hidden></video>
+  <button id="cover" type="button" disabled aria-label="Avvia la cartolina con audio"><img id="copertina" alt="" fetchpriority="high"></button>
+  <div id="controls" hidden aria-label="Comandi di riproduzione">
+    <button id="pause" type="button" aria-label="Pausa">Ⅱ</button>
+    <button id="audio" type="button" aria-label="Disattiva audio" aria-pressed="false">♪</button>
+    <button id="full" type="button" aria-label="Schermo intero">⛶</button>
+  </div>
+</main>
+<p id="status" role="status" class="sr" hidden></p>
+</template>
+<template id="natale-legacy"><style>
 :root{color-scheme:dark;--black:#080808;--brown:#211913;--gold:#e5c895;--ivory:#f1e2c7;font-family:Garamond,Georgia,serif;background:var(--black);color:var(--ivory)}
 *,*::before,*::after{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{display:grid;place-items:center;min-height:100dvh} [hidden]{display:none!important}
 #stage{position:relative;width:min(100vw,177.7778vh);width:min(100vw,177.7778dvh);aspect-ratio:16/9;overflow:hidden;background:var(--black)}
@@ -19,8 +37,6 @@ button{font:inherit;color:var(--gold);background:var(--brown);border:1px solid #
 #notice{position:absolute;z-index:3;max-width:90%;bottom:58px;left:50%;transform:translateX(-50%);background:var(--brown);color:var(--ivory);padding:6px 12px;border-radius:6px;margin:0;text-align:center}
 @media(prefers-reduced-motion:reduce){#bar{transition:none}}
 </style>
-</head>
-<body>
 <main id="stage" aria-label="Cartolina di Natale 2026">
   <video id="film" playsinline loop preload="none" aria-label="Cartolina animata" hidden></video>
   <div id="splash"><h1>Natale 2026</h1><p id="status" role="status">Cartolina in preparazione</p><button id="start" hidden>Riproduci</button></div>
@@ -30,7 +46,33 @@ button{font:inherit;color:var(--gold);background:var(--brown);border:1px solid #
   </div>
   <p id="notice" role="status" hidden></p>
 </main>
+</template>
 <script>
+
+const nataleRoute = new URLSearchParams(location.search);
+const nataleId = /^([123])-full-hd$/.exec(nataleRoute.get('v') || '');
+if (nataleId && nataleRoute.get('anteprima') !== '1') {
+  const num = nataleId[1];
+  const art = document.getElementById('natale-live').content.cloneNode(true);
+  const stage = art.querySelector('main');
+  stage.dataset.balanced = './natale2026-' + num + '-balanced.mp4';
+  stage.dataset.uhd = './natale2026-' + num + '-uhd.mp4';
+  art.querySelector('#copertina').src = './natale2026-' + num + '-copertina.gif';
+  const theme = document.createElement('link');
+  theme.rel = 'stylesheet';
+  theme.href = './natale2026-stile.css';
+  theme.addEventListener('load', () => {
+    document.title = 'Natale 2026';
+    document.body.append(art);
+    const reader = document.createElement('script');
+    reader.type = 'module';
+    reader.src = './natale2026-lettore.mjs';
+    document.body.append(reader);
+  }, {once:true});
+  document.head.append(theme);
+} else {
+  document.body.append(document.getElementById('natale-legacy').content.cloneNode(true));
+
 'use strict';
 // Add only the six explicitly approved video files after delivery. Silent exports should have no audio track.
 const variants = Object.freeze({ '1-animata':null, '1-full-hd':null, '2-animata':null, '2-full-hd':null, '3-animata':null, '3-full-hd':null });
@@ -63,6 +105,8 @@ if(source){
   film.addEventListener('error',()=>message('Video non disponibile.'));
   stage.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse' && !bar.hidden)controls()});
   stage.addEventListener('pointerdown',()=>{if(!bar.hidden)controls()});
+}
+
 }
 </script>
 </body>
