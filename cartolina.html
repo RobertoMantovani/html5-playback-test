@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Natale 2026</title>
+<style>
+:root{color-scheme:dark;--black:#080808;--brown:#211913;--gold:#e5c895;--ivory:#f1e2c7;font-family:Garamond,Georgia,serif;background:var(--black);color:var(--ivory)}
+*,*::before,*::after{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{display:grid;place-items:center;min-height:100dvh} [hidden]{display:none!important}
+#stage{position:relative;width:min(100vw,177.7778vh);width:min(100vw,177.7778dvh);aspect-ratio:16/9;overflow:hidden;background:var(--black)}
+#stage:fullscreen{width:100%;height:100%;aspect-ratio:auto;background:#000}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#splash{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:clamp(10px,4vw,36px);background:var(--black)}
+h1{font-size:clamp(1.25rem,4vw,2.7rem);font-weight:400;margin:0 0 .45rem}p{margin:.25rem 0;color:var(--gold);font-size:clamp(.95rem,2vw,1.15rem)}
+button{font:inherit;color:var(--gold);background:var(--brown);border:1px solid #a68d6480;border-radius:999px;min-height:44px;padding:.45rem 1rem;cursor:pointer}button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px}
+#start{justify-self:center;margin-top:.7rem}#bar{position:absolute;z-index:2;display:flex;gap:6px;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));opacity:0;pointer-events:none;transition:opacity .15s}
+#stage.show-ui #bar,#bar:focus-within{opacity:1;pointer-events:auto}#bar button{font:1rem system-ui;min-width:44px;padding:0 .6rem;background:#211913eb}
+#notice{position:absolute;z-index:3;max-width:90%;bottom:58px;left:50%;transform:translateX(-50%);background:var(--brown);color:var(--ivory);padding:6px 12px;border-radius:6px;margin:0;text-align:center}
+@media(prefers-reduced-motion:reduce){#bar{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Cartolina di Natale 2026">
+  <video id="film" playsinline loop preload="none" aria-label="Cartolina animata" hidden></video>
+  <div id="splash"><h1>Natale 2026</h1><p id="status" role="status">Cartolina in preparazione</p><button id="start" hidden>Riproduci</button></div>
+  <div id="bar" hidden>
+    <button id="toggle" aria-label="Pausa" title="Pausa">Ⅱ</button>
+    <button id="full" aria-label="Schermo intero" title="Schermo intero">⛶</button>
+  </div>
+  <p id="notice" role="status" hidden></p>
+</main>
+<script>
+'use strict';
+// Add only the six explicitly approved video files after delivery. Silent exports should have no audio track.
+const variants = Object.freeze({ '1-animata':null, '1-full-hd':null, '2-animata':null, '2-full-hd':null, '3-animata':null, '3-full-hd':null });
+const q = new URLSearchParams(location.search);
+const id = q.get('v') || '';
+const valid = Object.hasOwn(variants,id);
+const demo = valid && q.get('anteprima') === '1';
+const silent = id.endsWith('-animata');
+const source = demo ? './demo.mp4' : valid ? variants[id] : null;
+const $ = id => document.getElementById(id);
+const [stage,film,splash,status,start,bar,toggle,full,notice]=['stage','film','splash','status','start','bar','toggle','full','notice'].map($);
+let hideTimer,noticeTimer;
+if(valid) document.title = 'Natale 2026 · ' + (silent?'Versione animata':'Versione audiovisiva Full HD');
+if(!valid) status.textContent='Collegamento non valido';
+if(source){
+  film.muted=silent; film.defaultMuted=silent; film.src=source;
+  film.preload='metadata';
+  start.textContent=silent?'Riproduci senza musica':'Riproduci con audio';
+  status.textContent=demo?'Anteprima neutra':'';
+  start.hidden=false;
+  const controls=()=>{stage.classList.add('show-ui');clearTimeout(hideTimer);hideTimer=setTimeout(()=>{if(!film.paused)stage.classList.remove('show-ui')},2100)};
+  const message=text=>{notice.textContent=text;notice.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,3200)};
+  const sync=()=>{const paused=film.paused;const label=paused?'Riproduci':'Pausa';toggle.textContent=paused?'▶':'Ⅱ';toggle.setAttribute('aria-label',label);toggle.title=label;if(paused)controls()};
+  const updateFull=()=>{const label=document.fullscreenElement?'Esci da schermo intero':'Schermo intero';full.setAttribute('aria-label',label);full.title=label};
+  start.addEventListener('click',async()=>{start.disabled=true;film.hidden=false;try{await film.play();splash.hidden=true;bar.hidden=false;sync();controls()}catch{film.hidden=true;message('Impossibile avviare il video. Riprova.')}finally{start.disabled=false}});
+  toggle.addEventListener('click',async()=>{if(film.paused){try{await film.play()}catch{message('Impossibile riprendere il video.')}}else film.pause();controls()});
+  full.addEventListener('click',async()=>{try{if(document.fullscreenElement){await document.exitFullscreen()}else if(stage.requestFullscreen && document.fullscreenEnabled){await stage.requestFullscreen()}else if(film.webkitEnterFullscreen){film.webkitEnterFullscreen()}else{message('Schermo intero non disponibile.')}}catch{message('Schermo intero non disponibile.')}controls()});
+  document.addEventListener('fullscreenchange',updateFull);
+  film.addEventListener('pause',sync);film.addEventListener('playing',sync);
+  film.addEventListener('error',()=>message('Video non disponibile.'));
+  stage.addEventListener('pointermove',ev=>{if(ev.pointerType==='mouse' && !bar.hidden)controls()});
+  stage.addEventListener('pointerdown',()=>{if(!bar.hidden)controls()});
+}
+</script>
+</body>
+</html>
